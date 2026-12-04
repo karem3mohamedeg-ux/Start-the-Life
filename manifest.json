@@ -1,0 +1,13 @@
+
+{
+  "name": "Start the Life",
+  "short_name": "Start Life",
+  "description": "مهام يومية وعادات صحية وبيئية ونظام نقاط ومستويات",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#092e27",
+  "theme_color": "#12634c"
+}
