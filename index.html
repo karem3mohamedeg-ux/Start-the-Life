@@ -193,5 +193,33 @@ document.getElementById("tasks").append(div);
 }
 render();
 </script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", async () => {
+    try {
+      await navigator.serviceWorker.register("./service-worker.js");
+      console.log("Start the Life is ready");
+    } catch (error) {
+      console.error("Service Worker Error:", error);
+    }
+  });
+}
+
+async function enableNotifications() {
+  if (!("Notification" in window)) {
+    alert("الإشعارات غير مدعومة في هذا المتصفح");
+    return;
+  }
+
+  const permission = await Notification.requestPermission();
+
+  if (permission === "granted") {
+    new Notification("Start the Life 🌱", {
+      body: "أهلاً بيك! فعلت إشعارات التطبيق بنجاح."
+    });
+  }
+}
+</script>
 </body>
 </html>
