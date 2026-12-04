@@ -1,0 +1,197 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Start the Life</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:linear-gradient(145deg,#092e27,#12634c);
+ color:white;
+ min-height:100vh;
+ padding:20px;
+}
+.container{max-width:500px;margin:auto}
+header{text-align:center;padding:20px}
+header h1{font-size:32px;margin:5px;color:#f5d778}
+header p{color:#d6eee2}
+.card{
+ background:#ffffff14;
+ border:1px solid #ffffff25;
+ border-radius:20px;
+ padding:18px;
+ margin:15px 0;
+}
+.stats{display:flex;justify-content:space-around;text-align:center}
+.number{font-size:26px;color:#f5d778;font-weight:bold}
+.task{
+ display:flex;align-items:center;gap:12px;
+ background:#ffffff12;padding:14px;
+ border-radius:13px;margin:10px 0;
+}
+.task input{width:22px;height:22px;accent-color:#e9c65c}
+.task.done{opacity:.55;text-decoration:line-through}
+button{
+ border:0;border-radius:12px;padding:12px;
+ background:#e9c65c;color:#173d30;
+ font-size:16px;font-weight:bold;cursor:pointer;
+}
+.progress{height:12px;background:#ffffff30;border-radius:20px;overflow:hidden}
+.bar{height:100%;background:#f5d778;width:0%;transition:.3s}
+footer{text-align:center;color:#c4e2d4;padding:20px}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<h1>🌱 Start the Life</h1>
+<p>ابدأ يومك بعادة صغيرة تصنع فرقاً كبيراً</p>
+</header>
+
+<div class="card">
+<h2>🏆 مستواك الحالي</h2>
+<div class="stats">
+<div><div class="number" id="points">0</div>النقاط</div>
+<div><div class="number" id="level">صديق الحياة</div>المستوى</div>
+<div><div class="number" id="completed">0/6</div>المهام</div>
+</div>
+<p>التقدم للمستوى التالي</p>
+<div class="progress"><div class="bar" id="bar"></div></div>
+</div>
+
+<div class="card">
+<h2>📅 مهام اليوم</h2>
+<p id="date"></p>
+<div id="tasks"></div>
+</div>
+
+<div class="card">
+<h2>⭐ مستوياتك</h2>
+<p>🌱 صديق الحياة: 0 نقطة</p>
+<p>🌿 محب الحياة: 30 نقطة</p>
+<p>🌳 حامي البيئة: 80 نقطة</p>
+<p>🏅 بطل العادات: 150 نقطة</p>
+<p>👑 أسطورة الحياة: 250 نقطة</p>
+</div>
+
+<footer>كل يوم جديد هو فرصة لتكون أفضل ❤️</footer>
+</div>
+
+<script>
+const taskSets=[
+[
+"اغسل إيدك قبل الأكل وبعده",
+"اشرب كمية مناسبة من الماء",
+"مارس نشاطاً بدنياً لمدة 15 دقيقة",
+"غطِّ فمك عند التثاؤب أو السعال",
+"أطفئ الأنوار غير المستخدمة",
+"رتب مكانك بعد الانتهاء"
+],
+[
+"نظف أسنانك صباحاً ومساءً",
+"امشِ لمدة 15 دقيقة",
+"أغلق صنبور المياه أثناء تنظيف أسنانك",
+"تناول وجبة متوازنة",
+"ساعد أحد أفراد أسرتك",
+"ضع القمامة في سلة المهملات"
+],
+[
+"اغسل يديك جيداً",
+"خذ استراحة من الشاشة",
+"رتب سريرك",
+"استخدم زجاجة مياه قابلة لإعادة الاستخدام",
+"مارس تمارين التمدد",
+"اقرأ شيئاً مفيداً لمدة 10 دقائق"
+],
+[
+"حافظ على نظافة غرفتك",
+"تناول ثمرة فاكهة",
+"افصل الأجهزة غير المستخدمة بأمان",
+"تحرك ونشط جسمك",
+"ساعد في تنظيف مكان عام مع أسرتك",
+"نظم وقت نومك"
+]
+];
+
+function todayKey(){
+return new Date().toLocaleDateString("en-CA");
+}
+function getData(){
+return JSON.parse(localStorage.getItem("lifeData")||"{}");
+}
+function save(data){
+localStorage.setItem("lifeData",JSON.stringify(data));
+}
+function update(){
+let data=getData();
+let today=todayKey();
+
+if(data.day!==today){
+data.day=today;
+let dayNumber=Math.floor(Date.now()/86400000);
+let set=taskSets[dayNumber%taskSets.length];
+data.tasks=[...set].sort(()=>Math.random()-.5);
+data.done=[];
+save(data);
+}
+return data;
+}
+function levelFor(p){
+if(p>=250)return "أسطورة الحياة 👑";
+if(p>=150)return "بطل العادات 🏅";
+if(p>=80)return "حامي البيئة 🌳";
+if(p>=30)return "محب الحياة 🌿";
+return "صديق الحياة 🌱";
+}
+function render(){
+let data=update();
+let points=Number(localStorage.getItem("lifePoints")||0);
+let done=data.done||[];
+document.getElementById("date").textContent="تاريخ اليوم: "+new Date().toLocaleDateString("ar-EG");
+document.getElementById("points").textContent=points;
+document.getElementById("level").textContent=levelFor(points);
+document.getElementById("completed").textContent=done.length+"/6";
+
+let next=[30,80,150,250,250].find(x=>x>points)||250;
+let previous=points>=250?250:points>=150?150:points>=80?80:points>=30?30:0;
+document.getElementById("bar").style.width=
+Math.min(100,((points-previous)/(next-previous||1))*100)+"%";
+
+document.getElementById("tasks").innerHTML="";
+data.tasks.forEach((task,i)=>{
+let checked=done.includes(i);
+let div=document.createElement("label");
+div.className="task"+(checked?" done":"");
+let input=document.createElement("input");
+input.type="checkbox";
+input.checked=checked;
+input.onchange=()=>{
+let current=getData();
+let currentDone=current.done||[];
+if(input.checked){
+if(!currentDone.includes(i)){
+currentDone.push(i);
+localStorage.setItem("lifePoints",Number(localStorage.getItem("lifePoints")||0)+1);
+}
+}else{
+currentDone=currentDone.filter(x=>x!==i);
+localStorage.setItem("lifePoints",Math.max(0,Number(localStorage.getItem("lifePoints")||0)-1));
+}
+current.done=currentDone;
+save(current);
+render();
+};
+let span=document.createElement("span");
+span.textContent=task;
+div.append(input,span);
+document.getElementById("tasks").append(div);
+});
+}
+render();
+</script>
+</body>
+</html>
