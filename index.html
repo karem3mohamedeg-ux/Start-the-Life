@@ -8,45 +8,58 @@
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;
- font-family:Arial,sans-serif;
+ margin:0;font-family:Arial,sans-serif;
  background:linear-gradient(145deg,#092e27,#12634c);
- color:white;
- min-height:100vh;
- padding:20px;
+ color:white;min-height:100vh;padding:15px
 }
 .container{max-width:500px;margin:auto}
 header{text-align:center;padding:20px}
-header h1{font-size:32px;margin:5px;color:#f5d778}
+header h1{font-size:32px;color:#f5d778}
 header p{color:#d6eee2}
 .card{
- background:#ffffff14;
- border:1px solid #ffffff25;
- border-radius:20px;
- padding:18px;
- margin:15px 0;
+ background:#ffffff14;border:1px solid #ffffff25;
+ border-radius:20px;padding:18px;margin:15px 0
 }
-.stats{display:flex;justify-content:space-around;text-align:center}
-.number{font-size:26px;color:#f5d778;font-weight:bold}
+.stats{display:flex;justify-content:space-around;text-align:center;gap:5px}
+.number{font-size:24px;color:#f5d778;font-weight:bold}
 .task{
- display:flex;align-items:center;gap:12px;
- background:#ffffff12;padding:14px;
- border-radius:13px;margin:10px 0;
+ display:flex;align-items:center;gap:10px;
+ background:#ffffff12;padding:12px;
+ border-radius:13px;margin:10px 0
 }
 .task input{width:22px;height:22px;accent-color:#e9c65c}
-.task.done{opacity:.55;text-decoration:line-through}
-button{
- border:0;border-radius:12px;padding:12px;
+.task.done{opacity:.65}
+.task.done .task-name{text-decoration:line-through}
+.task-name{flex:1;line-height:1.6}
+.read-btn{
+ border:0;border-radius:10px;padding:9px;
  background:#e9c65c;color:#173d30;
- font-size:16px;font-weight:bold;cursor:pointer;
+ font-weight:bold;cursor:pointer
 }
 .progress{height:12px;background:#ffffff30;border-radius:20px;overflow:hidden}
 .bar{height:100%;background:#f5d778;width:0%;transition:.3s}
+.levels p{margin:12px 0}
 footer{text-align:center;color:#c4e2d4;padding:20px}
+.modal{
+ display:none;position:fixed;inset:0;background:#000b;
+ padding:20px;z-index:5;overflow:auto
+}
+.article{
+ max-width:500px;margin:35px auto;background:#124b3c;
+ border:1px solid #ffffff35;border-radius:20px;
+ padding:22px;line-height:1.9
+}
+.article h2{color:#f5d778}
+.close{
+ width:100%;margin-top:15px;background:#e9c65c;
+ color:#173d30;border:0;border-radius:12px;padding:12px;
+ font-size:16px;font-weight:bold
+}
 </style>
 </head>
 <body>
 <div class="container">
+
 <header>
 <h1>🌱 Start the Life</h1>
 <p>ابدأ يومك بعادة صغيرة تصنع فرقاً كبيراً</p>
@@ -66,10 +79,11 @@ footer{text-align:center;color:#c4e2d4;padding:20px}
 <div class="card">
 <h2>📅 مهام اليوم</h2>
 <p id="date"></p>
+<p>اضغط على «اقرأ» لمعرفة تفاصيل كل مهمة.</p>
 <div id="tasks"></div>
 </div>
 
-<div class="card">
+<div class="card levels">
 <h2>⭐ مستوياتك</h2>
 <p>🌱 صديق الحياة: 0 نقطة</p>
 <p>🌿 محب الحياة: 30 نقطة</p>
@@ -79,6 +93,14 @@ footer{text-align:center;color:#c4e2d4;padding:20px}
 </div>
 
 <footer>كل يوم جديد هو فرصة لتكون أفضل ❤️</footer>
+</div>
+
+<div class="modal" id="modal">
+<div class="article">
+<h2 id="articleTitle"></h2>
+<div id="articleText"></div>
+<button class="close" onclick="closeArticle()">إغلاق</button>
+</div>
 </div>
 
 <script>
@@ -112,114 +134,224 @@ const taskSets=[
 "تناول ثمرة فاكهة",
 "افصل الأجهزة غير المستخدمة بأمان",
 "تحرك ونشط جسمك",
-"ساعد في تنظيف مكان عام مع أسرتك",
+"ساعد في تنظيف مكانك",
 "نظم وقت نومك"
 ]
 ];
 
 function todayKey(){
-return new Date().toLocaleDateString("en-CA");
+ const d=new Date();
+ return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
 }
+
 function getData(){
-return JSON.parse(localStorage.getItem("lifeData")||"{}");
+ return JSON.parse(localStorage.getItem("lifeData")||"{}");
 }
+
 function save(data){
-localStorage.setItem("lifeData",JSON.stringify(data));
+ localStorage.setItem("lifeData",JSON.stringify(data));
 }
+
 function update(){
-let data=getData();
-let today=todayKey();
+ let data=getData();
+ const today=todayKey();
 
-if(data.day!==today){
-data.day=today;
-let dayNumber=Math.floor(Date.now()/86400000);
-let set=taskSets[dayNumber%taskSets.length];
-data.tasks=[...set].sort(()=>Math.random()-.5);
-data.done=[];
-save(data);
+ if(data.day!==today || data.version!==2){
+  const start=new Date(2026,0,1);
+  const now=new Date();
+  const dayNumber=Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-start)/86400000);
+  const set=taskSets[((dayNumber%taskSets.length)+taskSets.length)%taskSets.length];
+
+  data={
+   day:today,
+   version:2,
+   tasks:[...set],
+   done:[]
+  };
+  save(data);
+ }
+ return data;
 }
-return data;
-}
+
 function levelFor(p){
-if(p>=250)return "أسطورة الحياة 👑";
-if(p>=150)return "بطل العادات 🏅";
-if(p>=80)return "حامي البيئة 🌳";
-if(p>=30)return "محب الحياة 🌿";
-return "صديق الحياة 🌱";
+ if(p>=250)return "أسطورة الحياة 👑";
+ if(p>=150)return "بطل العادات 🏅";
+ if(p>=80)return "حامي البيئة 🌳";
+ if(p>=30)return "محب الحياة 🌿";
+ return "صديق الحياة 🌱";
 }
+
+function getArticle(task){
+ let title="لماذا هذه المهمة مهمة؟";
+ let paragraphs=[
+  "العادات الصغيرة التي نكررها يومياً تصنع فرقاً كبيراً مع مرور الوقت.",
+  "حاول تنفيذ هذه المهمة بهدوء وانتظام، واجعلها جزءاً من يومك.",
+  "الاستمرار أهم من القيام بكل شيء مرة واحدة. كل خطوة إيجابية تستحق التقدير."
+ ];
+
+ if(/ماء|زجاجة/.test(task)){
+  title="💧 أهمية شرب الماء";
+  paragraphs=[
+   "الماء ضروري لعمل الجسم بصورة طبيعية، فهو يساعد على تنظيم درجة الحرارة ونقل المواد الغذائية.",
+   "احرص على شرب الماء بانتظام خلال اليوم، وتزيد حاجتك إليه مع الحر أو النشاط البدني.",
+   "اجعل زجاجة الماء قريبة منك، واشرب حسب احتياج جسمك."
+  ];
+ }else if(/يد|إيد|أسنان|نظف|نظافة|القمامة/.test(task)){
+  title="🧼 النظافة الشخصية";
+  paragraphs=[
+   "النظافة من العادات المهمة للمحافظة على الصحة والوقاية من انتشار الجراثيم.",
+   "غسل اليدين بالماء والصابون في الأوقات المناسبة، وتنظيف الأسنان بانتظام، يساعدان على حماية الجسم.",
+   "اجعل النظافة عادة يومية، ولا تنسَ الاهتمام بنظافة المكان المحيط بك."
+  ];
+ }else if(/نشاط|امش|تحرك|تمدد|جسمك/.test(task)){
+  title="🏃 أهمية الحركة والنشاط";
+  paragraphs=[
+   "الحركة اليومية تساعد الجسم على النشاط وتحافظ على صحة العضلات والعظام.",
+   "يمكنك المشي أو ممارسة تمارين تمدد بسيطة تناسبك، مع أخذ فترات راحة عند الحاجة.",
+   "اختر نشاطاً تستمتع به، واجعله جزءاً من روتينك اليومي."
+  ];
+ }else if(/أنوار|أجهزة|صنبور|بيئة|مياه|مكانك/.test(task)){
+  title="🌍 كيف نحافظ على البيئة؟";
+  paragraphs=[
+   "المحافظة على البيئة تبدأ من تصرفات بسيطة نقوم بها كل يوم.",
+   "إطفاء الأنوار غير المستخدمة، وترشيد استهلاك المياه، والمحافظة على النظافة، كلها أمور تقلل إهدار الموارد.",
+   "ابدأ بنفسك وشجع من حولك على العادات المفيدة للبيئة."
+  ];
+ }else if(/نوم|سرير|رتب|نظم وقت/.test(task)){
+  title="🛏️ التنظيم والنوم الجيد";
+  paragraphs=[
+   "تنظيم المكان والوقت يساعدك على الشعور بالراحة والتركيز في مهامك.",
+   "حاول ترتيب سريرك ومكانك، والحفاظ على مواعيد نوم مناسبة ومنتظمة.",
+   "ابدأ بخطوة بسيطة كل يوم، وستلاحظ أن التنظيم يصبح أسهل مع الوقت."
+  ];
+ }else if(/اقرأ|قراءة/.test(task)){
+  title="📚 فوائد القراءة";
+  paragraphs=[
+   "القراءة تساعد على اكتساب معلومات جديدة وتنمية اللغة والخيال.",
+   "خصص بضع دقائق لقراءة كتاب أو مقال مفيد يناسب عمرك واهتماماتك.",
+   "بعد القراءة، حاول أن تتذكر فكرة واحدة جديدة تعلمتها."
+  ];
+ }else if(/وجبة|فاكهة/.test(task)){
+  title="🍎 الغذاء المتوازن";
+  paragraphs=[
+   "الغذاء المتوازن يمد الجسم بالطاقة والعناصر الغذائية التي يحتاج إليها.",
+   "نوّع طعامك بين الخضروات والفاكهة ومصادر البروتين والحبوب، حسب المتاح.",
+   "اهتم بتناول وجبات متنوعة، ولا تجعل نوعاً واحداً من الطعام بديلاً عن باقي الأنواع."
+  ];
+ }else if(/ساعد/.test(task)){
+  title="🤝 قيمة مساعدة الآخرين";
+  paragraphs=[
+   "مساعدة الآخرين من التصرفات الإيجابية التي تقوي التعاون والمحبة بين الناس.",
+   "يمكنك مساعدة أحد أفراد أسرتك في مهمة بسيطة أو تقديم الدعم لشخص يحتاج إليه.",
+   "المساعدة لا تحتاج دائماً إلى مجهود كبير؛ أحياناً يكون التصرف الصغير مهماً جداً."
+  ];
+ }else if(/الشاشة/.test(task)){
+  title="📱 أهمية أخذ استراحة من الشاشة";
+  paragraphs=[
+   "قضاء وقت طويل أمام الشاشات دون راحة قد يسبب إجهاداً للعين ويقلل الحركة.",
+   "خذ فترات راحة منتظمة، وانظر إلى مكان بعيد، وتحرك قليلاً بين فترات الاستخدام.",
+   "وازن بين استخدام الأجهزة والأنشطة الأخرى مثل القراءة واللعب والحركة."
+  ];
+ }else if(/فمك|السعال|التثاؤب/.test(task)){
+  title="🤧 آداب السعال والعطس";
+  paragraphs=[
+   "تغطية الفم والأنف عند السعال أو العطس تساعد على تقليل انتشار الرذاذ.",
+   "استخدم منديلًا عند الحاجة، وتخلص منه بطريقة صحيحة، ثم اغسل يديك.",
+   "هذه العادة البسيطة تحميك وتحافظ على صحة من حولك."
+  ];
+ }
+
+ return {title,paragraphs};
+}
+
+function openArticle(task){
+ const article=getArticle(task);
+ document.getElementById("articleTitle").textContent=article.title;
+ const area=document.getElementById("articleText");
+ area.innerHTML="";
+ const heading=document.createElement("h3");
+ heading.textContent=task;
+ area.appendChild(heading);
+
+ article.paragraphs.forEach(p=>{
+  const paragraph=document.createElement("p");
+  paragraph.textContent=p;
+  area.appendChild(paragraph);
+ });
+
+ document.getElementById("modal").style.display="block";
+}
+
+function closeArticle(){
+ document.getElementById("modal").style.display="none";
+}
+
 function render(){
-let data=update();
-let points=Number(localStorage.getItem("lifePoints")||0);
-let done=data.done||[];
-document.getElementById("date").textContent="تاريخ اليوم: "+new Date().toLocaleDateString("ar-EG");
-document.getElementById("points").textContent=points;
-document.getElementById("level").textContent=levelFor(points);
-document.getElementById("completed").textContent=done.length+"/6";
+ const data=update();
+ const points=Number(localStorage.getItem("lifePoints")||0);
+ const done=data.done||[];
 
-let next=[30,80,150,250,250].find(x=>x>points)||250;
-let previous=points>=250?250:points>=150?150:points>=80?80:points>=30?30:0;
-document.getElementById("bar").style.width=
-Math.min(100,((points-previous)/(next-previous||1))*100)+"%";
+ document.getElementById("date").textContent=
+  "تاريخ اليوم: "+new Date().toLocaleDateString("ar-EG");
+ document.getElementById("points").textContent=points;
+ document.getElementById("level").textContent=levelFor(points);
+ document.getElementById("completed").textContent=done.length+"/6";
 
-document.getElementById("tasks").innerHTML="";
-data.tasks.forEach((task,i)=>{
-let checked=done.includes(i);
-let div=document.createElement("label");
-div.className="task"+(checked?" done":"");
-let input=document.createElement("input");
-input.type="checkbox";
-input.checked=checked;
-input.onchange=()=>{
-let current=getData();
-let currentDone=current.done||[];
-if(input.checked){
-if(!currentDone.includes(i)){
-currentDone.push(i);
-localStorage.setItem("lifePoints",Number(localStorage.getItem("lifePoints")||0)+1);
+ const levels=[30,80,150,250];
+ const next=levels.find(x=>x>points)||250;
+ const previous=points>=250?250:levels.filter(x=>x<=points).pop()||0;
+ const progress=points>=250?100:((points-previous)/(next-previous))*100;
+ document.getElementById("bar").style.width=progress+"%";
+
+ const area=document.getElementById("tasks");
+ area.innerHTML="";
+
+ data.tasks.forEach((task,i)=>{
+  const row=document.createElement("div");
+  row.className="task"+(done.includes(i)?" done":"");
+
+  const input=document.createElement("input");
+  input.type="checkbox";
+  input.checked=done.includes(i);
+  input.setAttribute("aria-label","إنجاز المهمة");
+
+  input.onchange=()=>{
+   const current=getData();
+   const currentDone=current.done||[];
+   let score=Number(localStorage.getItem("lifePoints")||0);
+
+   if(input.checked && !currentDone.includes(i)){
+    currentDone.push(i);
+    score+=5;
+   }else if(!input.checked && currentDone.includes(i)){
+    current.done=currentDone.filter(x=>x!==i);
+    score=Math.max(0,score-5);
+   }
+
+   current.done=input.checked
+    ?currentDone
+    :currentDone.filter(x=>x!==i);
+
+   localStorage.setItem("lifePoints",score);
+   save(current);
+   render();
+  };
+
+  const name=document.createElement("span");
+  name.className="task-name";
+  name.textContent=task;
+
+  const read=document.createElement("button");
+  read.className="read-btn";
+  read.textContent="اقرأ";
+  read.onclick=()=>openArticle(task);
+
+  row.append(input,name,read);
+  area.appendChild(row);
+ });
 }
-}else{
-currentDone=currentDone.filter(x=>x!==i);
-localStorage.setItem("lifePoints",Math.max(0,Number(localStorage.getItem("lifePoints")||0)-1));
-}
-current.done=currentDone;
-save(current);
+
 render();
-};
-let span=document.createElement("span");
-span.textContent=task;
-div.append(input,span);
-document.getElementById("tasks").append(div);
-});
-}
-render();
-</script>
-
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", async () => {
-    try {
-      await navigator.serviceWorker.register("./service-worker.js");
-      console.log("Start the Life is ready");
-    } catch (error) {
-      console.error("Service Worker Error:", error);
-    }
-  });
-}
-
-async function enableNotifications() {
-  if (!("Notification" in window)) {
-    alert("الإشعارات غير مدعومة في هذا المتصفح");
-    return;
-  }
-
-  const permission = await Notification.requestPermission();
-
-  if (permission === "granted") {
-    new Notification("Start the Life 🌱", {
-      body: "أهلاً بيك! فعلت إشعارات التطبيق بنجاح."
-    });
-  }
-}
 </script>
 </body>
 </html>
